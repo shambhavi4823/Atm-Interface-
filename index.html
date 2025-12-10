@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Atm Interface — Demo</title>
+  <style>
+    :root{
+      --bg:#0f1724;--card:#0b1220;--accent:#7c3aed;--muted:#94a3b8;--glass: rgba(255,255,255,0.04);
+      --success:#10b981;--danger:#ef4444;
+      --radius:16px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; background: radial-gradient(1200px 600px at 10% 10%, rgba(124,58,237,0.14), transparent),
+      linear-gradient(180deg,#071028 0%, #071a2a 100%); color:#e6eef8; -webkit-font-smoothing:antialiased; display:flex;align-items:center;justify-content:center;padding:24px;
+    }
+    .atm-wrap{width:980px;max-width:100%;display:grid;grid-template-columns:420px 1fr;gap:28px;align-items:start}
+
+    .atm-card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:22px;border-radius:20px;box-shadow:0 10px 30px rgba(2,6,23,0.6);border:1px solid rgba(255,255,255,0.03)}
+
+    /* Left panel: screen */
+    .screen{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:18px;border-radius:12px;border:1px solid rgba(255,255,255,0.02)}
+    .header{display:flex;align-items:center;gap:12px}
+    .brand{width:52px;height:52px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#06b6d4);display:flex;align-items:center;justify-content:center;font-weight:700;color:white;font-size:18px}
+    .title{font-size:16px;font-weight:600}
+    .subtitle{color:var(--muted);font-size:12px}
+
+    .balance-box{margin-top:16px;padding:14px;background:linear-gradient(90deg, rgba(124,58,237,0.10), rgba(6,182,212,0.05));border-radius:12px;border:1px solid rgba(124,58,237,0.06);display:flex;justify-content:space-between;align-items:center}
+    .balance-info{line-height:1}
+    .bal-label{font-size:13px;color:var(--muted)}
+    .bal-amount{font-size:26px;font-weight:700;margin-top:6px}
+
+    .actions{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+    .btn{background:var(--glass);padding:12px;border-radius:10px;text-align:center;cursor:pointer;border:1px solid rgba(255,255,255,0.02)}
+    .btn:hover{transform:translateY(-3px);transition:all .18s}
+    .btn svg{display:block;margin:0 auto 6px}
+    .btn-label{font-size:13px}
+
+    /* Right panel: keypad + operations */
+    .controls{display:flex;flex-direction:column;gap:18px}
+    .display{background:linear-gradient(180deg,#071429,#071b2b);padding:18px;border-radius:12px;border:1px solid rgba(255,255,255,0.03);min-height:180px;display:flex;flex-direction:column;justify-content:center;align-items:center}
+    .screen-text{color:var(--muted);font-size:14px}
+    .keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:12px;background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005));border-radius:12px;border:1px solid rgba(255,255,255,0.02)}
+    .key{padding:18px;border-radius:10px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));text-align:center;cursor:pointer;border:1px solid rgba(255,255,255,0.02);font-weight:600}
+    .key:active{transform:translateY(2px)}
+
+    .controls-bottom{display:flex;gap:12px}
+    .primary{background:linear-gradient(90deg,var(--accent),#06b6d4);color:white;padding:12px;border-radius:10px;border:none;cursor:pointer;font-weight:700}
+    .ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);padding:12px;border-radius:10px;cursor:pointer}
+
+    /* mini statement */
+    .mini{background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005));padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,0.02);max-height:220px;overflow:auto}
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    th,td{padding:8px;text-align:left;border-bottom:1px dashed rgba(255,255,255,0.02);color:#cfe7ff}
+    th{color:var(--muted);font-weight:600;font-size:12px}
+
+    /* modals */
+    .modal{position:fixed;inset:0;background:rgba(2,6,23,0.6);display:flex;align-items:center;justify-content:center;padding:20px;z-index:40}
+    .panel{background:linear-gradient(180deg,#07142a,#071a2b);padding:18px;border-radius:12px;border:1px solid rgba(255,255,255,0.03);min-width:320px}
+    .field{margin:8px 0}
+    input{width:100%;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit}
+
+    /* cash animation */\    
+    .cash-tray{height:80px;position:relative;overflow:hidden}
+    .cash{position:absolute;left:50%;transform:translateX(-50%);bottom:-120px;width:220px;height:120px;border-radius:10px;background:linear-gradient(90deg,#10b981,#06b6d4);display:flex;align-items:center;justify-content:center;font-weight:800;color:#052018;box-shadow:0 12px 40px rgba(2,6,23,0.6);}
+    .cash.show{animation:dispense 1s forwards}
+    @keyframes dispense{0%{bottom:-120px;opacity:0}60%{bottom:20px;opacity:1}100%{bottom:40px;opacity:1}}
+
+    /* responsive */
+    @media (max-width:880px){.atm-wrap{grid-template-columns:1fr;}}
+  </style>
+</head>
+<body>
+  <div class="atm-wrap">
+    <div class="atm-card">
+      <div class="screen">
+        <div class="header">
+          <div class="brand">ATM</div>
+          <div>
+            <div class="title">Aurora Bank — ATM</div>
+            <div class="subtitle">Secure • Fast • Friendly</div>
+          </div>
+        </div>
+
+        <div class="balance-box">
+          <div class="balance-info">
+            <div class="bal-label">Available Balance</div>
+            <div id="balance" class="bal-amount">₹ 10,000.00</div>
+          </div>
+          <div style="text-align:right">
+            <div class="bal-label">Account</div>
+            <div style="font-weight:700">Savings • 1234</div>
+          </div>
+        </div>
+
+        <div class="actions">
+          <div class="btn" onclick="startAction('withdraw')">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none"><path d="M3 7h18M12 3v4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <div class="btn-label">Withdraw</div>
+          </div>
+
+          <div class="btn" onclick="startAction('deposit')">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none"><path d="M21 12H3M12 21V3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <div class="btn-label">Deposit</div>
+          </div>
+
+          <div class="btn" onclick="startAction('transfer')">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none"><path d="M3 7h18M3 17h18M7 3v4M17 17v4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <div class="btn-label">Transfer</div>
+          </div>
+
+          <div class="btn" onclick="showMini()">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <div class="btn-label">Mini Statement</div>
+          </div>
+
+          <div class="btn" onclick="startAction('pin')">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none"><rect x="3" y="7" width="18" height="14" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M7 7V5a5 5 0 0 1 10 0v2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            <div class="btn-label">Change PIN</div>
+          </div>
+
+          <div class="btn" onclick="resetDemo()">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none"><path d="M21 10v6h-6M3 14v-6h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <div class="btn-label">Reset Demo</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="display atm-card">
+        <div id="prompt" class="screen-text">Welcome — Insert card (click "Insert Card") or use the keypad to enter an amount.</div>
+
+        <div style="margin-top:14px;width:100%">
+          <div style="display:flex;gap:10px;margin-bottom:8px">
+            <button class="primary" onclick="insertCard()" id="insertBtn">Insert Card</button>
+            <button class="ghost" onclick="ejectCard()">Eject Card</button>
+          </div>
+          <div class="cash-tray"><div id="cash" class="cash">₹ 0</div></div>
+        </div>
+      </div>
+
+      <div class="keypad atm-card">
+        <div id="inputDisplay" style="grid-column:1/-1;text-align:center;font-size:18px;font-weight:700;color:#cbe8ff;padding:8px">₹ 0</div>
+        <div class="key" onclick="num(1)">1</div>
+        <div class="key" onclick="num(2)">2</div>
+        <div class="key" onclick="num(3)">3</div>
+        <div class="key" onclick="num(4)">4</div>
+        <div class="key" onclick="num(5)">5</div>
+        <div class="key" onclick="num(6)">6</div>
+        <div class="key" onclick="num(7)">7</div>
+        <div class="key" onclick="num(8)">8</div>
+        <div class="key" onclick="num(9)">9</div>
+        <div class="key" onclick="clearInput()">C</div>
+        <div class="key" onclick="num(0)">0</div>
+        <div class="key" onclick="backspace()">←</div>
+      </div>
+
+      <div class="controls-bottom">
+        <button class="primary" onclick="confirmAmount()">Confirm Amount</button>
+        <button class="ghost" onclick="cancelAction()">Cancel</button>
+      </div>
+
+      <div class="mini atm-card" id="miniStatement" style="display:none">
+        <strong>Mini Statement</strong>
+        <table id="stmtTable"><thead><tr><th>Date</th><th>Type</th><th>Amt</th><th>Balance</th></tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- modal container -->
+  <div id="modalRoot"></div>
+
+  <script>
+    // Demo account state
+    const account = {
+      balance: 10000.00,
+      pin: '1234',
+      transactions: [
+        {date: today(),type:'Credit',amount:2000,balance:12000},
+        {date: today(),type:'Debit',amount:1000,balance:10000}
+      ],
+      cardInserted: false
+    }
+
+    let currentAction = null
+    let inputValue = ''
+
+    const balanceEl = document.getElementById('balance')
+    const inputDisplay = document.getElementById('inputDisplay')
+    const prompt = document.getElementById('prompt')
+    const cashEl = document.getElementById('cash')
+    const miniBox = document.getElementById('miniStatement')
+
+    function today(){ const d=new Date(); return d.toLocaleString(); }
+
+    function updateUI(){
+      balanceEl.textContent = '₹ ' + account.balance.toFixed(2)
+      inputDisplay.textContent = inputValue ? '₹ ' + Number(inputValue).toLocaleString() : '₹ 0'
+      renderStmt()
+    }
+
+    function num(n){ if(inputValue.length>8) return; inputValue = (inputValue + String(n)).replace(/^0+/,''); updateUI(); }
+    function clearInput(){ inputValue=''; updateUI(); }
+    function backspace(){ inputValue = inputValue.slice(0,-1); updateUI(); }
+
+    function insertCard(){ account.cardInserted = true; prompt.textContent = 'Card inserted. Enter PIN to continue.'; showPinModal(); }
+    function ejectCard(){ account.cardInserted = false; prompt.textContent = 'Card ejected.' }
+
+    function showPinModal(){
+      const root = document.getElementById('modalRoot'); root.innerHTML = '';
+      const m = document.createElement('div'); m.className='modal';
+      m.innerHTML = `<div class="panel"><strong>Enter PIN</strong><div class="field"><input id='pinIn' type='password' maxlength='6' placeholder='••••'/></div><div style='display:flex;gap:8px;justify-content:flex-end'><button class='primary' id='pinOk'>OK</button><button class='ghost' id='pinCancel'>Cancel</button></div></div>`
+      root.appendChild(m)
+      document.getElementById('pinOk').onclick = ()=>{ const v=document.getElementById('pinIn').value; if(v===account.pin){ root.innerHTML=''; prompt.textContent='PIN accepted. Choose an action.' } else { alert('Incorrect PIN'); }}
+      document.getElementById('pinCancel').onclick = ()=>{ root.innerHTML=''; prompt.textContent='PIN entry cancelled.' }
+    }
+
+    function startAction(act){
+      if(act!=='deposit' && !account.cardInserted){ alert('Please insert card first.'); return; }
+      currentAction = act; inputValue=''; updateUI();
+      switch(act){
+        case 'withdraw': prompt.textContent='Withdraw — enter amount and Confirm.'; break;
+        case 'deposit': prompt.textContent='Deposit — enter amount and Confirm.'; break;
+        case 'transfer': showTransferModal(); break;
+        case 'pin': showChangePin(); break;
+        default: prompt.textContent='';
+      }
+    }
+
+    function confirmAmount(){ const amt = Number(inputValue||0);
+      if(!amt || amt<=0){ alert('Enter a valid amount'); return; }
+      if(currentAction==='withdraw') doWithdraw(amt)
+      else if(currentAction==='deposit') doDeposit(amt)
+    }
+
+    function doWithdraw(amt){
+      if(amt>account.balance){ alert('Insufficient funds'); return; }
+      account.balance -= amt; account.transactions.unshift({date:today(),type:'Debit',amount:amt,balance:account.balance});
+      prompt.textContent = 'Please take your cash.'; showCash(amt); updateUI();
+    }
+    function doDeposit(amt){
+      account.balance += amt; account.transactions.unshift({date:today(),type:'Credit',amount:amt,balance:account.balance});
+      prompt.textContent = 'Deposit received.'; updateUI();
+    }
+
+    function showCash(amt){ cashEl.textContent = '₹ ' + amt.toFixed(0); cashEl.classList.remove('show'); void cashEl.offsetWidth; cashEl.classList.add('show'); setTimeout(()=>{ cashEl.classList.remove('show'); cashEl.textContent='₹ 0' },3500)
+    }
+
+    function showTransferModal(){ const root=document.getElementById('modalRoot'); root.innerHTML=''; const m=document.createElement('div'); m.className='modal'; m.innerHTML = `<div class='panel'><strong>Transfer Funds</strong>
+      <div class='field'><input id='toAcc' placeholder='Destination account (xxxx)' /></div>
+      <div class='field'><input id='tAmt' placeholder='Amount' /></div>
+      <div style='display:flex;gap:8px;justify-content:flex-end'><button class='primary' id='tOk'>Send</button><button class='ghost' id='tCancel'>Cancel</button></div></div>`;
+      root.appendChild(m)
+      document.getElementById('tOk').onclick = ()=>{
+        const to=document.getElementById('toAcc').value; const a=Number(document.getElementById('tAmt').value);
+        if(!to || !a){ alert('Complete fields'); return; }
+        if(a>account.balance){ alert('Insufficient funds'); return; }
+        account.balance -= a; account.transactions.unshift({date:today(),type:'Transfer to '+to,amount:a,balance:account.balance});
+        root.innerHTML=''; prompt.textContent='Transfer complete'; updateUI();
+      }
+      document.getElementById('tCancel').onclick = ()=>{ root.innerHTML=''; prompt.textContent='Transfer cancelled' }
+    }
+
+    function showChangePin(){ const root=document.getElementById('modalRoot'); root.innerHTML=''; const m=document.createElement('div'); m.className='modal'; m.innerHTML = `<div class='panel'><strong>Change PIN</strong>
+      <div class='field'><input id='oldPin' placeholder='Current PIN' type='password' /></div>
+      <div class='field'><input id='newPin' placeholder='New PIN' type='password' /></div>
+      <div style='display:flex;gap:8px;justify-content:flex-end'><button class='primary' id='pOk'>Change</button><button class='ghost' id='pCancel'>Cancel</button></div></div>`;
+      root.appendChild(m)
+      document.getElementById('pOk').onclick = ()=>{
+        const old=document.getElementById('oldPin').value; const nv=document.getElementById('newPin').value;
+        if(old!==account.pin){ alert('Current PIN incorrect'); return; }
+        if(!/^[0-9]{4,6}$/.test(nv)){ alert('New PIN must be 4-6 digits'); return; }
+        account.pin = nv; root.innerHTML=''; prompt.textContent='PIN changed successfully';
+      }
+      document.getElementById('pCancel').onclick = ()=>{ root.innerHTML=''; prompt.textContent='PIN change cancelled' }
+    }
+
+    function showMini(){ miniBox.style.display = miniBox.style.display==='none' ? 'block' : 'none' }
+
+    function renderStmt(){ const tb=document.querySelector('#stmtTable tbody'); tb.innerHTML=''; account.transactions.slice(0,10).forEach(t=>{ const tr=document.createElement('tr'); tr.innerHTML = `<td>${t.date}</td><td>${t.type}</td><td>${t.amount?('₹ '+t.amount.toFixed(2)):'-'}</td><td>₹ ${t.balance.toFixed(2)}</td>`; tb.appendChild(tr)});
+    }
+
+    function resetDemo(){ if(!confirm('Reset demo account?')) return; account.balance=10000; account.transactions = []; account.pin='1234'; account.cardInserted=false; prompt.textContent='Demo reset.'; updateUI(); }
+
+    function cancelAction(){ currentAction=null; inputValue=''; prompt.textContent='Action cancelled.'; updateUI(); }
+
+    function ejectCard(){ account.cardInserted=false; prompt.textContent='Card ejected.'; }
+
+    function startAction(act){
+      if(act==='deposit'){ currentAction='deposit'; prompt.textContent='Deposit — enter amount and Confirm.'; inputValue=''; updateUI(); return }
+      if(act==='withdraw'){ if(!account.cardInserted){ alert('Insert card first'); return } currentAction='withdraw'; prompt.textContent='Withdraw — enter amount and Confirm.'; inputValue=''; updateUI(); return }
+      if(act==='transfer'){ if(!account.cardInserted){ alert('Insert card first'); return } startTransfer(); return }
+      if(act==='pin'){ if(!account.cardInserted){ alert('Insert card first'); return } showChangePin(); return }
+    }
+
+    function startTransfer(){ showTransferModal() }
+
+    // initial render
+    updateUI();
+  </script>
+</body>
+</html>
